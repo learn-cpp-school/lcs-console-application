@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-#define APPLICATION_VERSION_MAJOR 0U
+#define APPLICATION_VERSION_MAJOR 1U
 #define APPLICATION_VERSION_MINOR 0U
 #define APPLICATION_VERSION_PATCH 0U
 
