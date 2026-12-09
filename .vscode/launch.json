@@ -1,0 +1,34 @@
+/**
+ * Required Notice: Copyright (c) 2026 Sébastien Schutz (DevTigerart)
+ *
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ */
+
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run program",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/lcs-console-application",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/build",
+      "environment": [],
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "osx": {
+        "MIMode": "lldb"
+      },
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ],
+      "preLaunchTask": "console/build fast"
+    }
+  ]
+}

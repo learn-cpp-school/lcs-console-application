@@ -1,0 +1,186 @@
+/**
+ * Required Notice: Copyright (c) 2026 Sébastien Schutz (DevTigerart)
+ *
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ */
+ 
+ {
+  "version": "2.0.0",
+  "inputs": [
+    {
+      "id": "compiler",
+      "type": "pickString",
+      "description": "Select a compiler",
+      "options": [
+        {
+          "label": "GCC",
+          "value": "g++"
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "type": "pickString",
+      "description": "Select a compiler",
+      "options": [
+        {
+          "label": "Debug",
+          "value": "Debug"
+        },
+        {
+          "label": "Release",
+          "value": "Release"
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "label": "console/configure",
+      "type": "shell",
+      "command": "cmake",
+      "args": [
+        "-S",
+        "${workspaceFolder}",
+        "-B",
+        "${workspaceFolder}/build",
+        "-G",
+        "Ninja",
+        "-DCMAKE_CXX_COMPILER=${input:compiler}",
+        "-DCMAKE_BUILD_TYPE=${input:build}"
+      ],
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "console/build",
+      "type": "shell",
+      "command": "cmake",
+      "args": [
+        "--build",
+        "${workspaceFolder}/build",
+        "--target",
+        "lcs-console-application",
+        "--parallel",
+        "1",
+        "--",
+        "-k1"
+      ],
+      "dependsOn": [
+        "core/build"
+      ],
+      "group": "build",
+      "problemMatcher": [
+        "$gcc"
+      ]
+    },
+    {
+      "label": "console/build fast",
+      "type": "shell",
+      "command": "cmake",
+      "args": [
+        "--build",
+        "${workspaceFolder}/build",
+        "--target",
+        "lcs-console-application",
+        "-j8"
+      ],
+      "dependsOn": [
+        "core/build fast"
+      ],
+      "group": "build",
+      "problemMatcher": [
+        "$gcc"
+      ]
+    },
+    {
+      "label": "console/build from scratch",
+      "type": "shell",
+      "command": "cmake",
+      "args": [
+        "--build",
+        "${workspaceFolder}/build",
+        "--target",
+        "lcs-console-application",
+        "-j8"
+      ],
+      "dependsOn": [
+        "console/clean build",
+        "core/build from scratch"
+      ],
+      "group": "build",
+      "problemMatcher": [
+        "$gcc"
+      ]
+    },
+    {
+      "label": "console/clean build",
+      "type": "shell",
+      "command": "cmake",
+      "args": [
+        "--build",
+        "${workspaceFolder}/build",
+        "--target",
+        "clean"
+      ],
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "console/run program",
+      "type": "shell",
+      "command": "${workspaceFolder}/build/lcs-console-application",
+      "args": [],
+      "options": {
+        "cwd": "${workspaceFolder}/build"
+      },
+      "dependsOn": "console/build",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "console/run program (no build)",
+      "type": "shell",
+      "command": "${workspaceFolder}/build/lcs-console-application",
+      "args": [],
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "console/fetch submodules",
+      "type": "shell",
+      "command": "git",
+      "args": [
+        "submodule",
+        "update",
+        "--init",
+        "--recursive",
+        "--remote"
+      ],
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": false,
+        "panel": "shared"
+      },
+    },
+    {
+      "label": "plugin/check user code",
+      "type": "shell",
+      "command": "${workspaceFolder}/build/lcs-plugin",
+      "args": ["${workspaceFolder}/build", "1"],
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "plugin/next exercise",
+      "type": "shell",
+      "command": "${workspaceFolder}/build/lcs-plugin",
+      "args": ["${workspaceFolder}/build", "2"],
+      "group": "build",
+      "problemMatcher": []
+    },
+  ]
+}
