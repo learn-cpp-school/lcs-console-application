@@ -12,8 +12,6 @@
 #include "toolchain/toolchain_factory.h"
 #include "settings/settings_factory.h"
 
-#include <algorithm>
-
 namespace Lcs::ConsoleApplication::Application
 {
     Application::Application()
@@ -34,7 +32,8 @@ namespace Lcs::ConsoleApplication::Application
         // If no toolchain at first execution, redirect to toolchain menu
         if ((Core::Toolchain::ToolchainFactory::GetToolchains().size() == 0))
         {
-            m_menus.push_back(std::make_shared<Menu::ToolchainMenu>(*this));
+            std::vector<std::string> ancestors{};
+            m_menus.push_back(std::make_shared<Menu::ToolchainMenu>(*this, ancestors));
         }
 
         auto menu = GetCurrentMenu();

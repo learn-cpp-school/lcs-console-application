@@ -149,20 +149,24 @@ namespace Lcs::ConsoleApplication::Menu
 
     std::vector<std::shared_ptr<IMenu>> MainMenu::ConfirmOption(ConfirmOptionStatus *)
     {
+        std::vector<std::string> ancestors{};
+
         switch (GetOption())
         {
         case OptionStart:
+        {
             m_ignoreResult = true;
-            return {std::make_shared<EntryMenu>(m_application, "", Core::Package::Package::GetInstance().GetMutableMetadata().GetMutableEntry())};
+            return {std::make_shared<EntryMenu>(m_application, ancestors, Core::Package::Package::GetInstance().GetMutableMetadata().GetMutableEntry())};
+        }
         case OptionToolchains:
             m_ignoreResult = true;
-            return {std::make_shared<ToolchainMenu>(m_application)};
+            return {std::make_shared<ToolchainMenu>(m_application, ancestors)};
         case OptionSettings:
             m_ignoreResult = true;
-            return {std::make_shared<SettingsMenu>(m_application)};
+            return {std::make_shared<SettingsMenu>(m_application, ancestors)};
         case OptionAbout:
             m_ignoreResult = true;
-            return {std::make_shared<AboutMenu>(m_application)};
+            return {std::make_shared<AboutMenu>(m_application, ancestors)};
         case OptionPackagePickRemote:
             Core::Event::EventFactory::PushJob(Core::Event::Job{
                 [](std::stop_token stopToken)
@@ -195,8 +199,14 @@ namespace Lcs::ConsoleApplication::Menu
      * Toolchain menu.
      */
 
-    ToolchainMenu::ToolchainMenu(Application::Application &application) : m_application(application)
+    ToolchainMenu::ToolchainMenu(Application::Application &application, const std::vector<std::string> &ancestors) : m_application(application)
     {
+        for (const auto &ancestor : ancestors)
+        {
+            m_title += ancestor + " > ";
+        }
+
+        m_title += "TOOLCHAINS";
     }
     void ToolchainMenu::Build()
     {
@@ -205,7 +215,7 @@ namespace Lcs::ConsoleApplication::Menu
         auto result = Core::Toolchain::ToolchainFactory::GetResult();
 
         // Header
-        menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{std::string(Application::Application::GetTitle()) + std::string(" > TOOLCHAINS")}}}}});
+        menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{m_title}}}}});
 
         // Body
         if (!m_requestAddToolchain)
@@ -364,8 +374,18 @@ namespace Lcs::ConsoleApplication::Menu
     /**
      * Settings menu.
      */
-    SettingsMenu::SettingsMenu(Application::Application &application) : m_application(application)
+    SettingsMenu::SettingsMenu(Application::Application &application, const std::vector<std::string> &ancestors) : m_application(application)
     {
+        const auto title = "SETTINGS";
+
+        for (const auto &ancestor : ancestors)
+        {
+            m_ancestors.push_back(ancestor);
+            m_title += ancestor + " > ";
+        }
+
+        m_ancestors.push_back(title);
+        m_title += title;
     }
 
     void SettingsMenu::Build()
@@ -375,7 +395,7 @@ namespace Lcs::ConsoleApplication::Menu
         auto option = GetOption();
 
         // Header
-        menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{std::string(Application::Application::GetTitle()) + std::string(" > SETTINGS")}}}}});
+        menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{m_title}}}}});
 
         // Body
         if (!m_requestEditEditorPath)
@@ -495,13 +515,13 @@ namespace Lcs::ConsoleApplication::Menu
         {
             *status = ConfirmOptionStatus::KeepMenu;
 
-            return {std::make_shared<SubSettingsMenu>(m_application, "Width", Core::Settings::SettingId::Width, Core::Settings::SettingsFactory::GetInstance()->GetValue<uint16_t>(Core::Settings::SettingId::Width), Application::Application::GetMinWidth(), Application::Application::GetMaxWidth(), 1U)};
+            return {std::make_shared<SubSettingsMenu>(m_application, m_ancestors, "Width", Core::Settings::SettingId::Width, Core::Settings::SettingsFactory::GetInstance()->GetValue<uint16_t>(Core::Settings::SettingId::Width), Application::Application::GetMinWidth(), Application::Application::GetMaxWidth(), 1U)};
         }
         case OptionLinesPerPage:
         {
             *status = ConfirmOptionStatus::KeepMenu;
 
-            return {std::make_shared<SubSettingsMenu>(m_application, "Lines per page", Core::Settings::SettingId::LinesPerPage, Core::Settings::SettingsFactory::GetInstance()->GetValue<uint16_t>(Core::Settings::SettingId::LinesPerPage), Application::Application::GetMinLinesPerPage(), Application::Application::GetMaxLinesPerPage(), 1U)};
+            return {std::make_shared<SubSettingsMenu>(m_application, m_ancestors, "Lines per page", Core::Settings::SettingId::LinesPerPage, Core::Settings::SettingsFactory::GetInstance()->GetValue<uint16_t>(Core::Settings::SettingId::LinesPerPage), Application::Application::GetMinLinesPerPage(), Application::Application::GetMaxLinesPerPage(), 1U)};
         }
         case OptionEditorPath:
         {
@@ -530,6 +550,7 @@ namespace Lcs::ConsoleApplication::Menu
      */
     SubSettingsMenu::SubSettingsMenu(
         Application::Application &application,
+        const std::vector<std::string> &ancestors,
         const std::string &settingName,
         Core::Settings::SettingId setting,
         std::size_t settingValue,
@@ -545,6 +566,12 @@ namespace Lcs::ConsoleApplication::Menu
           m_settingMaxValue(settingMaxValue),
           m_settingStepValue(settingStepValue)
     {
+        for (const auto &ancestor : ancestors)
+        {
+            m_title += ancestor + " > ";
+        }
+
+        m_title += settingName;
     }
 
     void SubSettingsMenu::Build()
@@ -552,7 +579,7 @@ namespace Lcs::ConsoleApplication::Menu
         std::vector<Menu::MenuItem> menuItems{};
 
         // Header
-        menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{std::string(Application::Application::GetTitle()) + std::string(" > SETTINGS > " + Core::Utils::MixedString(m_settingName).Capitalize().ToString())}}}}});
+        menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{m_title}}}}});
 
         // Body
         menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
@@ -609,8 +636,14 @@ namespace Lcs::ConsoleApplication::Menu
     /**
      * About menu.
      */
-    AboutMenu::AboutMenu(Application::Application &application) : m_application(application)
+    AboutMenu::AboutMenu(Application::Application &application, const std::vector<std::string> &ancestors) : m_application(application)
     {
+        for (const auto &ancestor : ancestors)
+        {
+            m_title += ancestor + " > ";
+        }
+
+        m_title += "ABOUT";
     }
 
     void AboutMenu::Build()
@@ -619,7 +652,7 @@ namespace Lcs::ConsoleApplication::Menu
         auto result = Core::Package::Package::GetInstance().GetResult();
 
         // Header
-        menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{std::string(Application::Application::GetTitle()) + std::string(" > ABOUT")}}}}});
+        menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{m_title}}}}});
         menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
 
         // Body
@@ -646,8 +679,18 @@ namespace Lcs::ConsoleApplication::Menu
     /**
      * Entry menu.
      */
-    EntryMenu::EntryMenu(Application::Application &application, const std::string prefix, Core::Package::MetadataEntry &entry) : m_application(application), m_object(entry.RetrieveObject()), m_entry(entry), m_title(prefix + " > " + Core::Utils::MixedString(entry.RetrieveName()).Capitalize().ToString())
+    EntryMenu::EntryMenu(Application::Application &application, const std::vector<std::string> &ancestors, Core::Package::MetadataEntry &entry) : m_application(application), m_object(entry.RetrieveObject()), m_entry(entry)
     {
+        const auto title = Core::Utils::MixedString(entry.RetrieveName()).Capitalize().ToString();
+
+        for (const auto &ancestor : ancestors)
+        {
+            m_ancestors.push_back(ancestor);
+            m_title += ancestor + " > ";
+        }
+
+        m_ancestors.push_back(title);
+        m_title += title;
     }
 
     void EntryMenu::Build()
@@ -667,7 +710,7 @@ namespace Lcs::ConsoleApplication::Menu
         const auto hasToolchain = Core::Toolchain::ToolchainFactory::GetToolchain() != nullptr;
 
         // Header
-        menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{std::string(Application::Application::GetTitle()) + m_title}}}}});
+        menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{m_title}}}}});
 
         // Body
         menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
@@ -896,7 +939,7 @@ namespace Lcs::ConsoleApplication::Menu
 
             if (exerciseIndex < m_childrenNoQuizNoExercise.size())
             {
-                return {std::make_shared<EntryMenu>(m_application, m_title, *m_childrenNoQuizNoExercise[exerciseIndex])};
+                return {std::make_shared<EntryMenu>(m_application, m_ancestors, *m_childrenNoQuizNoExercise[exerciseIndex])};
             }
 
             return {};
@@ -907,7 +950,7 @@ namespace Lcs::ConsoleApplication::Menu
 
             if (exerciseIndex < m_childrenWithQuiz.size())
             {
-                return {std::make_shared<QuizMenu>(m_application, m_title, *m_childrenWithQuiz[exerciseIndex])};
+                return {std::make_shared<QuizMenu>(m_application, m_ancestors, *m_childrenWithQuiz[exerciseIndex])};
             }
 
             return {};
@@ -918,7 +961,7 @@ namespace Lcs::ConsoleApplication::Menu
 
             if (exerciseIndex < m_childrenWithExercise.size())
             {
-                return {std::make_shared<ExerciseMenu>(m_application, m_title, *m_childrenWithExercise[exerciseIndex])};
+                return {std::make_shared<ExerciseMenu>(m_application, m_ancestors, *m_childrenWithExercise[exerciseIndex])};
             }
 
             return {};
@@ -943,7 +986,7 @@ namespace Lcs::ConsoleApplication::Menu
 
     std::shared_ptr<IMenu> EntryMenu::OnOptions()
     {
-        return std::make_shared<OptionsMenu>(m_application, true, &m_filter, m_entry);
+        return std::make_shared<OptionsMenu>(m_application, m_ancestors, true, &m_filter, m_entry);
     }
 
     bool EntryMenu::HasCopy() const
@@ -958,8 +1001,18 @@ namespace Lcs::ConsoleApplication::Menu
     /**
      * Quiz menu.
      */
-    QuizMenu::QuizMenu(Application::Application &application, const std::string prefix, Core::Package::MetadataEntry &entry) : m_application(application), m_object(entry.RetrieveObject()), m_entry(entry), m_prefix(prefix), m_title({prefix + " > " + Core::Utils::MixedString(entry.RetrieveName()).Capitalize().ToString()})
+    QuizMenu::QuizMenu(Application::Application &application, const std::vector<std::string> &ancestors, Core::Package::MetadataEntry &entry) : m_application(application), m_object(entry.RetrieveObject()), m_entry(entry)
     {
+        const auto title = Core::Utils::MixedString(entry.RetrieveName()).Capitalize().ToString();
+
+        for (const auto &ancestor : ancestors)
+        {
+            m_ancestors.push_back(ancestor);
+            m_title += ancestor + " > ";
+        }
+
+        m_ancestors.push_back(title);
+        m_title += title;
     }
 
     void QuizMenu::Build()
@@ -973,7 +1026,7 @@ namespace Lcs::ConsoleApplication::Menu
             const auto &entry = quiz->entries[userAnswer.questionIndex];
 
             // Header
-            menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{std::string(Application::Application::GetTitle()) + m_title}}}}});
+            menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{m_title}}}}});
             menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
 
             // Body
@@ -994,7 +1047,7 @@ namespace Lcs::ConsoleApplication::Menu
             auto index = OptionSelectOption;
 
             // Header
-            menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{std::string(Application::Application::GetTitle()) + m_title}}, Menu::MenuItemSlot{}, Menu::MenuItemSlot{Menu::MenuItemSlotText{std::to_string(m_progressCount + 1U) + " / " + std::to_string(quiz->entries.size())}}}}});
+            menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{m_title}}, Menu::MenuItemSlot{}, Menu::MenuItemSlot{Menu::MenuItemSlotText{std::to_string(m_progressCount + 1U) + " / " + std::to_string(quiz->entries.size())}}}}});
             menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
 
             // Body
@@ -1016,7 +1069,7 @@ namespace Lcs::ConsoleApplication::Menu
         else
         {
             // Header
-            menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{std::string(Application::Application::GetTitle()) + m_title}}}}});
+            menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{m_title}}}}});
             menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
 
             // Body
@@ -1076,7 +1129,9 @@ namespace Lcs::ConsoleApplication::Menu
                     *status = ConfirmOptionStatus::ReplaceMenu;
                 }
 
-                return {std::make_shared<QuizMenu>(m_application, m_prefix, *next)};
+                m_ancestors.pop_back();
+
+                return {std::make_shared<QuizMenu>(m_application, m_ancestors, *next)};
             }
         }
         else if (option == OptionNextExercise)
@@ -1090,7 +1145,9 @@ namespace Lcs::ConsoleApplication::Menu
                     *status = ConfirmOptionStatus::ReplaceMenu;
                 }
 
-                return {std::make_shared<ExerciseMenu>(m_application, m_prefix, *next)};
+                m_ancestors.pop_back();
+
+                return {std::make_shared<ExerciseMenu>(m_application, m_ancestors, *next)};
             }
         }
         else if (option == OptionNextLesson)
@@ -1111,12 +1168,14 @@ namespace Lcs::ConsoleApplication::Menu
                             *status = ConfirmOptionStatus::ReplaceMenu;
                         }
 
+                        m_ancestors.pop_back();
                         menus.push_back(nullptr);
-                        menus.insert(menus.begin(), std::make_shared<EntryMenu>(m_application, m_prefix, *next));
+                        menus.insert(menus.begin(), std::make_shared<EntryMenu>(m_application, m_ancestors, *next));
 
                         return menus;
                     }
 
+                    m_ancestors.pop_back();
                     menus.push_back(nullptr);
                     parent = parent->GetParent();
                     continue;
@@ -1194,14 +1253,25 @@ namespace Lcs::ConsoleApplication::Menu
 
     std::shared_ptr<IMenu> QuizMenu::OnOptions()
     {
-        return std::make_shared<OptionsMenu>(m_application, false, nullptr, m_entry);
+        return std::make_shared<OptionsMenu>(m_application, m_ancestors, false, nullptr, m_entry);
     }
 
     /**
      * Exercise menu.
      */
-    ExerciseMenu::ExerciseMenu(Application::Application &application, const std::string prefix, Core::Package::MetadataEntry &entry) : m_application(application), m_object(entry.RetrieveObject()), m_entry(entry), m_exercise(entry), m_prefix(prefix), m_title({prefix + " > " + Core::Utils::MixedString(entry.RetrieveName()).Capitalize().ToString()})
+    ExerciseMenu::ExerciseMenu(Application::Application &application, const std::vector<std::string> &ancestors, Core::Package::MetadataEntry &entry) : m_application(application), m_object(entry.RetrieveObject()), m_entry(entry), m_exercise(entry)
     {
+        const auto title = Core::Utils::MixedString(entry.RetrieveName()).Capitalize().ToString();
+
+        for (const auto &ancestor : ancestors)
+        {
+            m_ancestors.push_back(ancestor);
+            m_title += ancestor + " > ";
+        }
+
+        m_ancestors.push_back(title);
+        m_title += title;
+
         if (m_exercise.GetResult() != Core::Package::ExerciseResult::InitializationFailed)
         {
             auto openFiles = true;
@@ -1257,7 +1327,7 @@ namespace Lcs::ConsoleApplication::Menu
         auto option = GetOption();
 
         // Header
-        menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{std::string(Application::Application::GetTitle()) + m_title}}}}});
+        menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{m_title}}}}});
         menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
 
         // Body
@@ -1454,7 +1524,9 @@ namespace Lcs::ConsoleApplication::Menu
                     *status = ConfirmOptionStatus::ReplaceMenu;
                 }
 
-                return {std::make_shared<ExerciseMenu>(m_application, m_prefix, *next)};
+                m_ancestors.pop_back();
+
+                return {std::make_shared<ExerciseMenu>(m_application, m_ancestors, *next)};
             }
 
             return {};
@@ -1504,7 +1576,7 @@ namespace Lcs::ConsoleApplication::Menu
 
     std::shared_ptr<IMenu> ExerciseMenu::OnOptions()
     {
-        return std::make_shared<OptionsMenu>(m_application, false, nullptr, m_entry);
+        return std::make_shared<OptionsMenu>(m_application, m_ancestors, false, nullptr, m_entry);
     }
 
     std::vector<std::shared_ptr<IMenu>> ExerciseMenu::OnNextMenu(ConfirmOptionStatus *status)
@@ -1525,12 +1597,14 @@ namespace Lcs::ConsoleApplication::Menu
                         *status = ConfirmOptionStatus::ReplaceMenu;
                     }
 
+                    m_ancestors.pop_back();
                     menus.push_back(nullptr);
-                    menus.insert(menus.begin(), std::make_shared<EntryMenu>(m_application, m_prefix, *next));
+                    menus.insert(menus.begin(), std::make_shared<EntryMenu>(m_application, m_ancestors, *next));
 
                     return menus;
                 }
 
+                m_ancestors.pop_back();
                 menus.push_back(nullptr);
                 parent = parent->GetParent();
                 continue;
@@ -1552,8 +1626,18 @@ namespace Lcs::ConsoleApplication::Menu
     /**
      * Options menu.
      */
-    OptionsMenu::OptionsMenu(Application::Application &application, bool isLesson, LessonFilter *filter, Core::Package::MetadataEntry &entry) : m_application(application), m_isLesson(isLesson), m_filter(filter), m_entry(entry)
+    OptionsMenu::OptionsMenu(Application::Application &application, const std::vector<std::string> &ancestors, bool isLesson, LessonFilter *filter, Core::Package::MetadataEntry &entry) : m_application(application), m_isLesson(isLesson), m_filter(filter), m_entry(entry)
     {
+        const auto title = "OPTIONS";
+
+        for (const auto &ancestor : ancestors)
+        {
+            m_ancestors.push_back(ancestor);
+            m_title += ancestor + " > ";
+        }
+
+        m_ancestors.push_back(title);
+        m_title += title;
     }
 
     void OptionsMenu::Build()
@@ -1561,7 +1645,7 @@ namespace Lcs::ConsoleApplication::Menu
         std::vector<Menu::MenuItem> menuItems{};
 
         // Header
-        menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{std::string(Application::Application::GetTitle()) + std::string(" > OPTIONS")}}}}});
+        menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{m_title}}}}});
 
         // Body
         if (m_isLesson)
@@ -1626,11 +1710,11 @@ namespace Lcs::ConsoleApplication::Menu
         }
         else if (option == OptionGoToToolchainMenu)
         {
-            return {std::make_shared<ToolchainMenu>(m_application)};
+            return {std::make_shared<ToolchainMenu>(m_application, m_ancestors)};
         }
         else if (option == OptionGoToSettingsMenu)
         {
-            return {std::make_shared<SettingsMenu>(m_application)};
+            return {std::make_shared<SettingsMenu>(m_application, m_ancestors)};
         }
         else if (option == OptionForceCompleted)
         {

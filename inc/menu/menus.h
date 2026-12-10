@@ -87,7 +87,7 @@ namespace Lcs::ConsoleApplication::Menu
     class ToolchainMenu : public IMenu
     {
     public:
-        explicit ToolchainMenu(Application::Application &application);
+        explicit ToolchainMenu(Application::Application &application, const std::vector<std::string> &ancestors);
 
         void Build() override;
         std::vector<std::shared_ptr<IMenu>> ConfirmOption(ConfirmOptionStatus *status) override;
@@ -110,6 +110,7 @@ namespace Lcs::ConsoleApplication::Menu
         bool m_requestRemoveToolchain{false}; ///< Request to remove a toolchain.
         bool m_requestAddToolchain{false};    ///< Request to add a toolchain.
         std::string m_toolchain{};            ///< Toolchain selected.
+        std::string m_title{};                ///< Title.
     };
 
     /**
@@ -118,7 +119,7 @@ namespace Lcs::ConsoleApplication::Menu
     class SettingsMenu : public IMenu
     {
     public:
-        explicit SettingsMenu(Application::Application &application);
+        explicit SettingsMenu(Application::Application &application, const std::vector<std::string> &ancestors);
 
         void Build() override;
         std::vector<std::shared_ptr<IMenu>> ConfirmOption(ConfirmOptionStatus *status) override;
@@ -139,8 +140,10 @@ namespace Lcs::ConsoleApplication::Menu
 
         static constexpr Core::Event::JobIdentifier JobEditorPathEdit = 1U;
 
-        bool m_requestEditEditorPath{false}; ///< Request a change of the editor path.
-        std::string m_editorPath{};          ///< Editor path.
+        bool m_requestEditEditorPath{false};    ///< Request a change of the editor path.
+        std::string m_editorPath{};             ///< Editor path.
+        std::vector<std::string> m_ancestors{}; ///< List of ancestors.
+        std::string m_title{};                  ///< Title.
     };
 
     /**
@@ -149,7 +152,7 @@ namespace Lcs::ConsoleApplication::Menu
     class SubSettingsMenu : public IMenu
     {
     public:
-        SubSettingsMenu(Application::Application &application, const std::string &settingName, Core::Settings::SettingId setting, std::size_t settingValue, std::size_t settingMinValue, std::size_t settingMaxValue, std::size_t settingStepValue);
+        SubSettingsMenu(Application::Application &application, const std::vector<std::string> &ancestors, const std::string &settingName, Core::Settings::SettingId setting, std::size_t settingValue, std::size_t settingMinValue, std::size_t settingMaxValue, std::size_t settingStepValue);
 
         void Build() override;
         std::vector<std::shared_ptr<IMenu>> ConfirmOption(ConfirmOptionStatus *status) override;
@@ -171,6 +174,7 @@ namespace Lcs::ConsoleApplication::Menu
         uint16_t m_settingMinValue{0U};        ///< Setting minimum value.
         uint16_t m_settingMaxValue{0U};        ///< Setting maximum value.
         uint16_t m_settingStepValue{0U};       ///< Setting step value.
+        std::string m_title{};                 ///< Title.
     };
 
     /**
@@ -179,7 +183,7 @@ namespace Lcs::ConsoleApplication::Menu
     class AboutMenu : public IMenu
     {
     public:
-        explicit AboutMenu(Application::Application &application);
+        explicit AboutMenu(Application::Application &application, const std::vector<std::string> &ancestors);
 
         void Build() override;
         std::vector<std::shared_ptr<IMenu>> ConfirmOption(ConfirmOptionStatus *status) override;
@@ -187,6 +191,7 @@ namespace Lcs::ConsoleApplication::Menu
 
     private:
         Application::Application &m_application; ///< Reference to application.
+        std::string m_title{};                   ///< Title.
     };
 
     /**
@@ -195,7 +200,7 @@ namespace Lcs::ConsoleApplication::Menu
     class EntryMenu : public IMenu
     {
     public:
-        EntryMenu(Application::Application &application, const std::string prefix, Core::Package::MetadataEntry &entry);
+        EntryMenu(Application::Application &application, const std::vector<std::string> &ancestors, Core::Package::MetadataEntry &entry);
         void Build() override;
         std::vector<std::shared_ptr<IMenu>> ConfirmOption(ConfirmOptionStatus *status) override;
         std::string GetTitle() const override { return m_title; }
@@ -217,6 +222,7 @@ namespace Lcs::ConsoleApplication::Menu
 
         std::unique_ptr<Core::Package::Object> m_object{nullptr};                      ///< Current object.
         Core::Package::MetadataEntry &m_entry;                                         ///< Current metadata entry.
+        std::vector<std::string> m_ancestors{};                                        ///< List of menu ancestors.
         std::string m_title{};                                                         ///< Title.
         std::vector<Lcs::Core::Package::MetadataEntry *> m_childrenNoQuizNoExercise{}; ///< List of children that has no quiz and no exercise.
         std::vector<Lcs::Core::Package::MetadataEntry *> m_childrenWithQuiz{};         ///< List of children with quiz.
@@ -230,7 +236,7 @@ namespace Lcs::ConsoleApplication::Menu
     class QuizMenu : public IMenu
     {
     public:
-        QuizMenu(Application::Application &application, const std::string prefix, Core::Package::MetadataEntry &entry);
+        QuizMenu(Application::Application &application, const std::vector<std::string> &ancestors, Core::Package::MetadataEntry &entry);
 
         void Build() override;
         std::vector<std::shared_ptr<IMenu>> ConfirmOption(ConfirmOptionStatus *status) override;
@@ -263,7 +269,7 @@ namespace Lcs::ConsoleApplication::Menu
         std::size_t m_successCount{0U};                           ///< Current success count.
         std::unique_ptr<Core::Package::Object> m_object{nullptr}; ///< Current object.
         Core::Package::MetadataEntry &m_entry;                    ///< Current metadata entry.
-        std::string m_prefix{};                                   ///< Title prefix.
+        std::vector<std::string> m_ancestors{};                   ///< List of menu ancestors.
         std::string m_title{};                                    ///< Title.
         bool m_showAnswers{false};                                ///< Whether to show answers.
         std::vector<UserAnswer> m_wrongAnswers{};                 ///< List of wrong user answers.
@@ -275,7 +281,7 @@ namespace Lcs::ConsoleApplication::Menu
     class ExerciseMenu : public IMenu, public Core::Plugin::IObserver
     {
     public:
-        ExerciseMenu(Application::Application &application, const std::string prefix, Core::Package::MetadataEntry &entry);
+        ExerciseMenu(Application::Application &application, const std::vector<std::string> &ancestors, Core::Package::MetadataEntry &entry);
         ~ExerciseMenu();
 
         void Build() override;
@@ -304,7 +310,7 @@ namespace Lcs::ConsoleApplication::Menu
         std::unique_ptr<Core::Package::Object> m_object{nullptr}; ///< Current object.
         Core::Package::MetadataEntry &m_entry;                    ///< Current metadata entry.
         Core::Package::Exercise m_exercise;                       ///< Current exercise.
-        std::string m_prefix{};                                   ///< Title prefix.
+        std::vector<std::string> m_ancestors{};                   ///< List of menu ancestors.
         std::string m_title{};                                    ///< Title.
         bool m_openUserFile{false};                               ///< Whether user file has been successfully opened.
         bool m_openHeaderFile{false};                             ///< Whether header file has been successfully opened.
@@ -321,7 +327,7 @@ namespace Lcs::ConsoleApplication::Menu
     class OptionsMenu : public IMenu
     {
     public:
-        explicit OptionsMenu(Application::Application &application, bool isLesson, LessonFilter *filter, Core::Package::MetadataEntry &entry);
+        explicit OptionsMenu(Application::Application &application, const std::vector<std::string> &ancestors, bool isLesson, LessonFilter *filter, Core::Package::MetadataEntry &entry);
 
         void Build() override;
         std::vector<std::shared_ptr<IMenu>> ConfirmOption(ConfirmOptionStatus *status) override;
@@ -339,10 +345,12 @@ namespace Lcs::ConsoleApplication::Menu
         static constexpr MenuOption OptionForceCompleted = 7U;
         static constexpr MenuOption OptionResetNotCompleted = 8U;
 
-        std::string m_feedback{};              ///< Feedback text.
-        bool m_isLesson{false};                ///< Is a lesson flag.
-        LessonFilter *m_filter{nullptr};       ///< Lesson filter.
-        Core::Package::MetadataEntry &m_entry; ///< Current metadata entry.
+        std::string m_feedback{};               ///< Feedback text.
+        bool m_isLesson{false};                 ///< Is a lesson flag.
+        LessonFilter *m_filter{nullptr};        ///< Lesson filter.
+        Core::Package::MetadataEntry &m_entry;  ///< Current metadata entry.
+        std::vector<std::string> m_ancestors{}; ///< List of menu ancestors.
+        std::string m_title{};                  ///< Title.
     };
 }
 
