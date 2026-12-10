@@ -76,7 +76,6 @@ namespace Lcs::ConsoleApplication::Application
             for (auto i = 0U; i < nextMenus.size(); ++i)
             {
                 m_menus.pop_back();
-                m_renderer.ResetInternalStates();
             }
         }
         else if (status == Menu::ConfirmOptionStatus::ReleaseMenu)
@@ -93,7 +92,6 @@ namespace Lcs::ConsoleApplication::Application
             if (nextMenu != nullptr)
             {
                 m_menus.push_back(nextMenu);
-                m_renderer.ResetInternalStates();
             }
         }
     }
@@ -138,6 +136,7 @@ namespace Lcs::ConsoleApplication::Application
             auto nextMenus = menu->ConfirmOption(&status);
 
             HandleNextMenus(nextMenus, status);
+            m_renderer.ResetInternalStates();
             break;
         }
         case Core::Abstraction::KeyInput::Quit:
@@ -187,6 +186,7 @@ namespace Lcs::ConsoleApplication::Application
                 auto nextMenus = menu->OnNextMenu(&status);
 
                 HandleNextMenus(nextMenus, status);
+                m_renderer.ResetInternalStates();
             }
         }
     }
