@@ -133,17 +133,18 @@ jobs:
               --output "release-assets/$asset_name"
           done
 
-          task_asset_json="$(jq -c '[.assets[] | select(.name == "tasks.json")]' "$release_json")"
+          task_asset_json="$(jq -c '[.assets[] | select(.name == "tasks.json" or (.name | test("^tasks-v[0-9]+\\.[0-9]+\\.[0-9]+\\.json$")))]' "$release_json")"
           task_asset_count="$(jq 'length' <<< "$task_asset_json")"
           if [ "$task_asset_count" -ne 1 ]; then
-            echo "Expected exactly one tasks.json in the latest $plugin_repo release; found $task_asset_count." >&2
+            echo "Expected exactly one tasks.json or versioned tasks-vMAJOR.MINOR.PATCH.json asset in the latest $plugin_repo release; found $task_asset_count." >&2
             exit 1
           fi
 
+          task_asset_name="$(jq -r '.[0].name' <<< "$task_asset_json")"
           task_asset_url="$(jq -r '.[0].browser_download_url' <<< "$task_asset_json")"
           curl --fail --location --silent --show-error \
             "$task_asset_url" \
-            --output "release-assets/tasks.json"
+            --output "release-assets/$task_asset_name"
 
       - name: Validate release version
         id: version
