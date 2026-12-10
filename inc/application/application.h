@@ -21,7 +21,7 @@
 
 #define APPLICATION_VERSION_MAJOR 1U
 #define APPLICATION_VERSION_MINOR 0U
-#define APPLICATION_VERSION_PATCH 0U
+#define APPLICATION_VERSION_PATCH 1U
 
 namespace Lcs::ConsoleApplication::Application
 {
