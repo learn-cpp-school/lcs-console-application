@@ -696,6 +696,7 @@ namespace Lcs::ConsoleApplication::Menu
     void EntryMenu::Build()
     {
         std::vector<Menu::MenuItem> menuItems{};
+        const auto totalChildrenCount = m_entry.GetChildren().size();
         const auto &childrenNoQuizNoExercise = m_entry.GetChildrenNoQuizNoExercise();
         const auto &childrenWithQuiz = m_entry.GetChildrenWithQuiz();
         const auto &childrenWithExercise = m_entry.GetChildrenWithExercise();
@@ -927,6 +928,12 @@ namespace Lcs::ConsoleApplication::Menu
         menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
 
         SetItems(menuItems);
+
+        if (totalChildrenCount == 0U)
+        {
+            m_entry.UpdateState(Core::Package::State::Completed);
+            Core::Package::PackageFactory::Save();
+        }
     }
 
     std::vector<std::shared_ptr<IMenu>> EntryMenu::ConfirmOption(ConfirmOptionStatus *)
