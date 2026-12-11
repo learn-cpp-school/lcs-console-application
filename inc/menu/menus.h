@@ -96,8 +96,6 @@ namespace Lcs::ConsoleApplication::Menu
         std::string GetTitle() const override { return "Toolchain menu"; }
 
     private:
-        Application::Application &m_application; ///< Reference to application.
-
         static constexpr MenuOption OptionDetectToolchains = 1U;
         static constexpr MenuOption OptionAddToolchain = 2U;
         static constexpr MenuOption OptionRemoveToolchain = 3U;
@@ -106,11 +104,12 @@ namespace Lcs::ConsoleApplication::Menu
         static constexpr Core::Event::JobIdentifier JobToolchainDetect = 1U;
         static constexpr Core::Event::JobIdentifier JobToolchainAdd = 2U;
 
-        bool m_detectingToolchains{false};    ///< Whether currently detecting for toolchains.
-        bool m_requestRemoveToolchain{false}; ///< Request to remove a toolchain.
-        bool m_requestAddToolchain{false};    ///< Request to add a toolchain.
-        std::string m_toolchain{};            ///< Toolchain selected.
-        std::string m_title{};                ///< Title.
+        Application::Application &m_application; ///< Reference to application.
+        bool m_detectingToolchains{false};       ///< Whether currently detecting for toolchains.
+        bool m_requestRemoveToolchain{false};    ///< Request to remove a toolchain.
+        bool m_requestAddToolchain{false};       ///< Request to add a toolchain.
+        std::string m_toolchain{};               ///< Toolchain selected.
+        std::string m_title{};                   ///< Title.
     };
 
     /**
@@ -127,8 +126,6 @@ namespace Lcs::ConsoleApplication::Menu
         std::string GetTitle() const override { return "Settings menu"; }
 
     private:
-        Application::Application &m_application; ///< Reference to application.
-
         static constexpr MenuOption OptionShowExercises = 1U;
         static constexpr MenuOption OptionShowQuizzes = 2U;
         static constexpr MenuOption OptionShowLinks = 3U;
@@ -140,10 +137,11 @@ namespace Lcs::ConsoleApplication::Menu
 
         static constexpr Core::Event::JobIdentifier JobEditorPathEdit = 1U;
 
-        bool m_requestEditEditorPath{false};    ///< Request a change of the editor path.
-        std::string m_editorPath{};             ///< Editor path.
-        std::vector<std::string> m_ancestors{}; ///< List of ancestors.
-        std::string m_title{};                  ///< Title.
+        Application::Application &m_application; ///< Reference to application.
+        bool m_requestEditEditorPath{false};     ///< Request a change of the editor path.
+        std::string m_editorPath{};              ///< Editor path.
+        std::vector<std::string> m_ancestors{};  ///< List of ancestors.
+        std::string m_title{};                   ///< Title.
     };
 
     /**
@@ -163,18 +161,17 @@ namespace Lcs::ConsoleApplication::Menu
         bool OnBack() override;
 
     private:
-        Application::Application &m_application; ///< Reference to application.
-
         static constexpr MenuOption OptionValidate = 1U;
 
-        std::string m_settingName{};           ///< Setting name.
-        Core::Settings::SettingId m_setting{}; ///< Setting identifier.
-        uint16_t m_settingValue{0U};           ///< Setting value.
-        uint16_t m_settingValueBackup{0U};     ///< Setting value backup.
-        uint16_t m_settingMinValue{0U};        ///< Setting minimum value.
-        uint16_t m_settingMaxValue{0U};        ///< Setting maximum value.
-        uint16_t m_settingStepValue{0U};       ///< Setting step value.
-        std::string m_title{};                 ///< Title.
+        Application::Application &m_application; ///< Reference to application.
+        std::string m_settingName{};             ///< Setting name.
+        Core::Settings::SettingId m_setting{};   ///< Setting identifier.
+        uint16_t m_settingValue{0U};             ///< Setting value.
+        uint16_t m_settingValueBackup{0U};       ///< Setting value backup.
+        uint16_t m_settingMinValue{0U};          ///< Setting minimum value.
+        uint16_t m_settingMaxValue{0U};          ///< Setting maximum value.
+        uint16_t m_settingStepValue{0U};         ///< Setting step value.
+        std::string m_title{};                   ///< Title.
     };
 
     /**
@@ -209,8 +206,6 @@ namespace Lcs::ConsoleApplication::Menu
         std::shared_ptr<IMenu> OnOptions() override;
 
     private:
-        Application::Application &m_application; ///< Reference to application.
-
         static constexpr MenuOption OptionSelectEntryStart = 1000U;
         static constexpr MenuOption OptionSelectEntryEnd = 1999U;
         static constexpr MenuOption OptionSelectQuizStart = 2000U;
@@ -220,6 +215,7 @@ namespace Lcs::ConsoleApplication::Menu
         static constexpr MenuOption OptionSelectLinkStart = 4000U;
         static constexpr MenuOption OptionSelectLinkEnd = 4999U;
 
+        Application::Application &m_application;                                       ///< Reference to application.
         std::unique_ptr<Core::Package::Object> m_object{nullptr};                      ///< Current object.
         Core::Package::MetadataEntry &m_entry;                                         ///< Current metadata entry.
         std::vector<std::string> m_ancestors{};                                        ///< List of menu ancestors.
@@ -255,16 +251,15 @@ namespace Lcs::ConsoleApplication::Menu
             std::size_t actualAnswer;  ///< Index of the correct answer.
         };
 
-        Application::Application &m_application; ///< Reference to application.
+        std::vector<Core::Package::MetadataEntry *> DetermineNextEntry(bool &isQuiz, bool &isExercise);
 
         static constexpr MenuOption OptionRetry = 1U;
-        static constexpr MenuOption OptionNextQuiz = 2U;
-        static constexpr MenuOption OptionNextExercise = 3U;
-        static constexpr MenuOption OptionNextLesson = 4U;
-        static constexpr MenuOption OptionShowAnswers = 5U;
-        static constexpr MenuOption OptionContinue = 6U;
-        static constexpr MenuOption OptionSelectOption = 7U;
+        static constexpr MenuOption OptionNextEntry = 2U;
+        static constexpr MenuOption OptionShowAnswers = 3U;
+        static constexpr MenuOption OptionContinue = 4U;
+        static constexpr MenuOption OptionSelectOption = 5U;
 
+        Application::Application &m_application;                  ///< Reference to application.
         std::size_t m_progressCount{0U};                          ///< Current progress count.
         std::size_t m_successCount{0U};                           ///< Current success count.
         std::unique_ptr<Core::Package::Object> m_object{nullptr}; ///< Current object.
@@ -297,16 +292,16 @@ namespace Lcs::ConsoleApplication::Menu
         std::vector<std::shared_ptr<IMenu>> OnNextMenu(ConfirmOptionStatus *status) override;
 
     private:
-        Application::Application &m_application; ///< Reference to application.
+        std::vector<Core::Package::MetadataEntry *> DetermineNextEntry(bool &isExercise);
 
         static constexpr MenuOption OptionTestCode = 1U;
         static constexpr MenuOption OptionResetCode = 2U;
         static constexpr MenuOption OptionSolutionCode = 3U;
-        static constexpr MenuOption OptionNextExercise = 4U;
-        static constexpr MenuOption OptionNextLesson = 5U;
+        static constexpr MenuOption OptionNextEntry = 4U;
 
         static constexpr Core::Event::JobIdentifier JobCheckCode = 1U;
 
+        Application::Application &m_application;                  ///< Reference to application.
         std::unique_ptr<Core::Package::Object> m_object{nullptr}; ///< Current object.
         Core::Package::MetadataEntry &m_entry;                    ///< Current metadata entry.
         Core::Package::Exercise m_exercise;                       ///< Current exercise.
@@ -334,8 +329,6 @@ namespace Lcs::ConsoleApplication::Menu
         std::string GetTitle() const override { return "Options menu"; }
 
     private:
-        Application::Application &m_application; ///< Reference to application.
-
         static constexpr MenuOption OptionLessonFilterAll = 1U;
         static constexpr MenuOption OptionLessonFilterUncompleted = 2U;
         static constexpr MenuOption OptionLessonFilterInProgress = 3U;
@@ -345,12 +338,13 @@ namespace Lcs::ConsoleApplication::Menu
         static constexpr MenuOption OptionForceCompleted = 7U;
         static constexpr MenuOption OptionResetNotCompleted = 8U;
 
-        std::string m_feedback{};               ///< Feedback text.
-        bool m_isLesson{false};                 ///< Is a lesson flag.
-        LessonFilter *m_filter{nullptr};        ///< Lesson filter.
-        Core::Package::MetadataEntry &m_entry;  ///< Current metadata entry.
-        std::vector<std::string> m_ancestors{}; ///< List of menu ancestors.
-        std::string m_title{};                  ///< Title.
+        Application::Application &m_application; ///< Reference to application.
+        std::string m_feedback{};                ///< Feedback text.
+        bool m_isLesson{false};                  ///< Is a lesson flag.
+        LessonFilter *m_filter{nullptr};         ///< Lesson filter.
+        Core::Package::MetadataEntry &m_entry;   ///< Current metadata entry.
+        std::vector<std::string> m_ancestors{};  ///< List of menu ancestors.
+        std::string m_title{};                   ///< Title.
     };
 }
 
