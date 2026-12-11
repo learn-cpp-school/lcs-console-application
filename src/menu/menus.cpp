@@ -1086,17 +1086,22 @@ namespace Lcs::ConsoleApplication::Menu
                 menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
                 menuItems.push_back(Menu::MenuItem{MenuItemType::Border});
                 menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
-                if (m_entry.GetNextQuiz() != nullptr)
+
+                bool isQuiz = false;
+                bool isExercise = false;
+                std::ignore = DetermineNextEntry(isQuiz, isExercise);
+
+                if (isQuiz)
                 {
-                    menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionNextQuiz, "Next quiz"}}}}});
+                    menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionNextEntry, "Next quiz"}}}}});
                 }
-                else if (m_entry.GetNextExercise() != nullptr)
+                else if (isExercise)
                 {
-                    menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionNextExercise, "Next exercise"}}}}});
+                    menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionNextEntry, "Next exercise"}}}}});
                 }
                 else
                 {
-                    menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionNextLesson, "Next lesson"}}}}});
+                    menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionNextEntry, "Next lesson"}}}}});
                 }
                 menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
             }
@@ -1125,80 +1130,48 @@ namespace Lcs::ConsoleApplication::Menu
             m_progressCount = 0U;
             m_successCount = 0U;
         }
-        else if (option == OptionNextQuiz)
+        else if (option == OptionNextEntry)
         {
-            auto next = m_entry.GetNextQuiz();
-
-            if (next != nullptr)
-            {
-                if (status)
-                {
-                    *status = ConfirmOptionStatus::ReplaceMenu;
-                }
-
-                m_ancestors.pop_back();
-
-                return {std::make_shared<QuizMenu>(m_application, m_ancestors, *next)};
-            }
-        }
-        else if (option == OptionNextExercise)
-        {
-            auto next = m_entry.GetNextExercise();
-
-            if (next != nullptr)
-            {
-                if (status)
-                {
-                    *status = ConfirmOptionStatus::ReplaceMenu;
-                }
-
-                m_ancestors.pop_back();
-
-                return {std::make_shared<ExerciseMenu>(m_application, m_ancestors, *next)};
-            }
-        }
-        else if (option == OptionNextLesson)
-        {
-            auto parent = m_entry.GetParent();
+            bool isQuiz = false;
+            bool isExercise = false;
             std::vector<std::shared_ptr<IMenu>> menus{};
+            auto entries = DetermineNextEntry(isQuiz, isExercise);
 
-            while (true)
+            if (status)
             {
-                if (parent != nullptr)
+                *status = ConfirmOptionStatus::ReplaceMenu;
+            }
+
+            for (auto i = 0U; i < entries.size(); ++i)
+            {
+                m_ancestors.pop_back();
+            }
+
+            for (auto &entry : entries)
+            {
+                if (entry != nullptr)
                 {
-                    auto next = parent->GetNext();
-
-                    if (next != nullptr)
+                    if (isQuiz)
                     {
-                        if (status)
-                        {
-                            *status = ConfirmOptionStatus::ReplaceMenu;
-                        }
-
-                        m_ancestors.pop_back();
-                        menus.push_back(nullptr);
-                        menus.insert(menus.begin(), std::make_shared<EntryMenu>(m_application, m_ancestors, *next));
-
-                        return menus;
+                        menus.insert(menus.begin(), std::make_shared<QuizMenu>(m_application, m_ancestors, *entry));
+                    }
+                    else if (isExercise)
+                    {
+                        menus.insert(menus.begin(), std::make_shared<ExerciseMenu>(m_application, m_ancestors, *entry));
                     }
 
-                    m_ancestors.pop_back();
-                    menus.push_back(nullptr);
-                    parent = parent->GetParent();
-                    continue;
+                    else
+                    {
+                        menus.insert(menus.begin(), std::make_shared<EntryMenu>(m_application, m_ancestors, *entry));
+                    }
                 }
                 else
                 {
-                    if (status)
-                    {
-                        *status = ConfirmOptionStatus::ReplaceMenu;
-                    }
-
                     menus.push_back(nullptr);
-
-                    return menus;
                 }
             }
+
+            return menus;
         }
         else if (option == OptionShowAnswers)
         {
@@ -1261,6 +1234,41 @@ namespace Lcs::ConsoleApplication::Menu
     std::shared_ptr<IMenu> QuizMenu::OnOptions()
     {
         return std::make_shared<OptionsMenu>(m_application, m_ancestors, false, nullptr, m_entry);
+    }
+
+    std::vector<Core::Package::MetadataEntry *> QuizMenu::DetermineNextEntry(bool &isQuiz, bool &isExercise)
+    {
+        std::vector<Core::Package::MetadataEntry *> entries{};
+        auto current = &m_entry;
+        auto parent = m_entry.GetParent();
+
+        while (true)
+        {
+            if (parent != nullptr)
+            {
+                Core::Package::MetadataEntry *next = current->GetNext();
+
+                if (next != nullptr)
+                {
+                    auto object = next->RetrieveObject();
+                    isQuiz = object->HasQuiz();
+                    isExercise = object->HasExercise();
+                    entries.insert(entries.begin(), next);
+
+                    return entries;
+                }
+
+                entries.push_back(nullptr);
+                current = parent;
+                parent = parent->GetParent();
+                continue;
+            }
+            else
+            {
+                entries.push_back(nullptr);
+                return entries;
+            }
+        }
     }
 
     /**
@@ -1459,13 +1467,16 @@ namespace Lcs::ConsoleApplication::Menu
                 menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionResetCode, "Reset files"}}}}});
             }
 
-            if (m_entry.GetNextExercise() != nullptr)
+            bool isExercise = false;
+            std::ignore = DetermineNextEntry(isExercise);
+
+            if (isExercise)
             {
-                menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionNextExercise, "Next exercise"}}}}});
+                menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionNextEntry, "Next exercise"}}}}});
             }
             else
             {
-                menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionNextLesson, "Next lesson"}}}}});
+                menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionNextEntry, "Next lesson"}}}}});
             }
 
             menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
@@ -1479,9 +1490,9 @@ namespace Lcs::ConsoleApplication::Menu
             {
                 menuItems.push_back(Menu::MenuItem{MenuItemType::TextInfo, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{"Display the solution code for the exercise."}}}}});
             }
-            else if (option == OptionNextExercise)
+            else if (option == OptionNextEntry)
             {
-                menuItems.push_back(Menu::MenuItem{MenuItemType::TextInfo, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{"Move to the next exercise."}}}}});
+                menuItems.push_back(Menu::MenuItem{MenuItemType::TextInfo, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{"Move to the next quiz/exercise/lesson."}}}}});
             }
             else
             {
@@ -1520,27 +1531,43 @@ namespace Lcs::ConsoleApplication::Menu
             m_failShowSolution = Core::Abstraction::AbstractionFactory::GetInstance()->OpenFile(m_exercise.GetSolutionCode().path);
             m_showSolution = true;
             return {};
-        case OptionNextExercise:
+        case OptionNextEntry:
         {
-            auto next = m_entry.GetNextExercise();
+            bool isExercise = false;
+            std::vector<std::shared_ptr<IMenu>> menus{};
+            auto entries = DetermineNextEntry(isExercise);
 
-            if (next)
+            if (status)
             {
-                if (status)
-                {
-                    *status = ConfirmOptionStatus::ReplaceMenu;
-                }
-
-                m_ancestors.pop_back();
-
-                return {std::make_shared<ExerciseMenu>(m_application, m_ancestors, *next)};
+                *status = ConfirmOptionStatus::ReplaceMenu;
             }
 
-            return {};
-        }
-        case OptionNextLesson:
-        {
-            return OnNextMenu(status);
+            for (auto i = 0U; i < entries.size(); ++i)
+            {
+                m_ancestors.pop_back();
+            }
+
+            for (auto &entry : entries)
+            {
+                if (entry != nullptr)
+                {
+                    if (isExercise)
+                    {
+                        menus.insert(menus.begin(), std::make_shared<ExerciseMenu>(m_application, m_ancestors, *entry));
+                    }
+
+                    else
+                    {
+                        menus.insert(menus.begin(), std::make_shared<EntryMenu>(m_application, m_ancestors, *entry));
+                    }
+                }
+                else
+                {
+                    menus.push_back(nullptr);
+                }
+            }
+
+            return menus;
         }
         default:
             return {};
@@ -1588,44 +1615,73 @@ namespace Lcs::ConsoleApplication::Menu
 
     std::vector<std::shared_ptr<IMenu>> ExerciseMenu::OnNextMenu(ConfirmOptionStatus *status)
     {
-        auto parent = m_entry.GetParent();
+        bool isExercise = false;
         std::vector<std::shared_ptr<IMenu>> menus{};
+        auto entries = DetermineNextEntry(isExercise);
+
+        if (status)
+        {
+            *status = ConfirmOptionStatus::ReplaceMenu;
+        }
+
+        for (auto i = 0U; i < entries.size(); ++i)
+        {
+            m_ancestors.pop_back();
+        }
+
+        for (auto &entry : entries)
+        {
+            if (entry != nullptr)
+            {
+                if (isExercise)
+                {
+                    menus.insert(menus.begin(), std::make_shared<ExerciseMenu>(m_application, m_ancestors, *entry));
+                }
+
+                else
+                {
+                    menus.insert(menus.begin(), std::make_shared<EntryMenu>(m_application, m_ancestors, *entry));
+                }
+            }
+            else
+            {
+                menus.push_back(nullptr);
+            }
+        }
+
+        return menus;
+    }
+
+    std::vector<Core::Package::MetadataEntry *> ExerciseMenu::DetermineNextEntry(bool &isExercise)
+    {
+        std::vector<Core::Package::MetadataEntry *> entries{};
+        auto current = &m_entry;
+        auto parent = m_entry.GetParent();
 
         while (true)
         {
             if (parent != nullptr)
             {
-                auto next = parent->GetNext();
+                Core::Package::MetadataEntry *next = current->GetNext();
 
                 if (next != nullptr)
                 {
-                    if (status)
-                    {
-                        *status = ConfirmOptionStatus::ReplaceMenu;
-                    }
+                    auto object = next->RetrieveObject();
+                    isExercise = object->HasExercise();
+                    entries.insert(entries.begin(), next);
 
-                    m_ancestors.pop_back();
-                    menus.push_back(nullptr);
-                    menus.insert(menus.begin(), std::make_shared<EntryMenu>(m_application, m_ancestors, *next));
-
-                    return menus;
+                    return entries;
                 }
 
-                m_ancestors.pop_back();
-                menus.push_back(nullptr);
+                entries.push_back(nullptr);
+                current = parent;
                 parent = parent->GetParent();
                 continue;
             }
             else
             {
-                if (status)
-                {
-                    *status = ConfirmOptionStatus::ReplaceMenu;
-                }
-
-                menus.push_back(nullptr);
-
-                return menus;
+                entries.push_back(nullptr);
+                return entries;
             }
         }
     }
