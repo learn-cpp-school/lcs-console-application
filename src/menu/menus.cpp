@@ -729,7 +729,7 @@ namespace Lcs::ConsoleApplication::Menu
                 const auto state = child->GetState();
                 const auto same = ((state == Core::Package::State::Completed) && (m_filter == LessonFilter::Completed)) || ((state == Core::Package::State::InProgress) && (m_filter == LessonFilter::InProgress)) || ((state == Core::Package::State::NotCompleted) && (m_filter == LessonFilter::NotCompleted));
 
-                if ((m_filter == LessonFilter::All) || same)
+                if ((m_filter == LessonFilter::None) || same)
                 {
                     if (state == Core::Package::State::Completed)
                     {
@@ -746,7 +746,7 @@ namespace Lcs::ConsoleApplication::Menu
             menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
             if (m_childrenNoQuizNoExercise.size() > 0U)
             {
-                if (m_filter == LessonFilter::All)
+                if (m_filter == LessonFilter::None)
                 {
                     menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{"LESSONS"}}, Menu::MenuItemSlot{}, Menu::MenuItemSlot{Menu::MenuItemSlotText{std::to_string(completedCount) + " / " + std::to_string(m_childrenNoQuizNoExercise.size())}}}}});
                 }
@@ -781,7 +781,7 @@ namespace Lcs::ConsoleApplication::Menu
                 const auto state = child->GetState();
                 const auto same = ((state == Core::Package::State::Completed) && (m_filter == LessonFilter::Completed)) || ((state == Core::Package::State::InProgress) && (m_filter == LessonFilter::InProgress)) || ((state == Core::Package::State::NotCompleted) && (m_filter == LessonFilter::NotCompleted));
 
-                if ((m_filter == LessonFilter::All) || same)
+                if ((m_filter == LessonFilter::None) || same)
                 {
                     if (state == Core::Package::State::Completed)
                     {
@@ -798,7 +798,7 @@ namespace Lcs::ConsoleApplication::Menu
             menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
             if (m_childrenWithQuiz.size() > 0U)
             {
-                if (m_filter == LessonFilter::All)
+                if (m_filter == LessonFilter::None)
                 {
                     menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{"QUIZZES"}}, Menu::MenuItemSlot{}, Menu::MenuItemSlot{Menu::MenuItemSlotText{std::to_string(completedCount) + " / " + std::to_string(m_childrenWithQuiz.size())}}}}});
                 }
@@ -835,7 +835,7 @@ namespace Lcs::ConsoleApplication::Menu
                     const auto state = child->GetState();
                     const auto same = ((state == Core::Package::State::Completed) && (m_filter == LessonFilter::Completed)) || ((state == Core::Package::State::InProgress) && (m_filter == LessonFilter::InProgress)) || ((state == Core::Package::State::NotCompleted) && (m_filter == LessonFilter::NotCompleted));
 
-                    if ((m_filter == LessonFilter::All) || same)
+                    if ((m_filter == LessonFilter::None) || same)
                     {
                         if (state == Core::Package::State::Completed)
                         {
@@ -852,7 +852,7 @@ namespace Lcs::ConsoleApplication::Menu
                 menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
                 if (m_childrenWithExercise.size() > 0U)
                 {
-                    if (m_filter == LessonFilter::All)
+                    if (m_filter == LessonFilter::None)
                     {
                         menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{"EXERCISES"}}, Menu::MenuItemSlot{}, Menu::MenuItemSlot{Menu::MenuItemSlotText{std::to_string(completedCount) + " / " + std::to_string(m_childrenWithExercise.size())}}}}});
                     }
@@ -1726,7 +1726,7 @@ namespace Lcs::ConsoleApplication::Menu
         {
             menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{"LESSONS FILTER"}}}}});
             menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
-            menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{Menu::MenuItemSlotOptionCheckBox{OptionLessonFilterAll, *m_filter == LessonFilter::All, "All"}}}}});
+            menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{Menu::MenuItemSlotOptionCheckBox{OptionLessonFilterNone, *m_filter == LessonFilter::None, "None"}}}}});
             menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{Menu::MenuItemSlotOptionCheckBox{OptionLessonFilterUncompleted, *m_filter == LessonFilter::NotCompleted, "NotCompleted"}}}}});
             menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{Menu::MenuItemSlotOptionCheckBox{OptionLessonFilterInProgress, *m_filter == LessonFilter::InProgress, "In Progress"}}}}});
             menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{Menu::MenuItemSlotOptionCheckBox{OptionLessonFilterCompleted, *m_filter == LessonFilter::Completed, "Completed"}}}}});
@@ -1766,9 +1766,9 @@ namespace Lcs::ConsoleApplication::Menu
     {
         const auto option = GetOption();
 
-        if (option == OptionLessonFilterAll)
+        if (option == OptionLessonFilterNone)
         {
-            *m_filter = LessonFilter::All;
+            *m_filter = LessonFilter::None;
         }
         else if (option == OptionLessonFilterUncompleted)
         {
