@@ -1103,6 +1103,7 @@ namespace Lcs::ConsoleApplication::Menu
                 {
                     menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionNextEntry, "Next lesson"}}}}});
                 }
+                menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionBackToLesson, "Back to lesson"}}}}});
                 menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
             }
             else
@@ -1113,6 +1114,7 @@ namespace Lcs::ConsoleApplication::Menu
                 menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
                 menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionRetry, "Retry"}}}}});
                 menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionShowAnswers, "Show answers"}}}}});
+                menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionBackToLesson, "Back to lesson"}}}}});
                 menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
             }
         }
@@ -1189,6 +1191,15 @@ namespace Lcs::ConsoleApplication::Menu
                 m_progressCount = m_object->GetContentQuiz()->entries.size();
                 m_showAnswers = false;
             }
+        }
+        else if (option == OptionBackToLesson)
+        {
+            if (status)
+            {
+                *status = ConfirmOptionStatus::ReleaseMenu;
+            }
+
+            return {};
         }
         else
         {
