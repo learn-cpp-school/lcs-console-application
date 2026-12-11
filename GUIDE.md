@@ -63,10 +63,10 @@ After adding at least one toolchain you will have the possibility to:
 
 The main menu allows to access the different major menus of the application:
 
-- **Learn**: start the lessons
-- **Toolchains**: configure toolchains
-- **Settings**: configure settings
-- **About**: application information
+- **Learn**: access the [lesson menu](#lesson-menu)
+- **Toolchains**: access the [toolchains menu](#toolchains-menu)
+- **Settings**: access the [settings menu](#settings-menu)
+- **About**: access the [about menu](#about-menu)
 - **Get new package version**: get the latest package (only shown when a new version is available)
 
 <details>
@@ -116,6 +116,8 @@ The lesson menu is composed of:
   <img src=".assets/lesson-menu.png" alt="Lesson menu" width="800">
 </details>
 
+*Note: Pressing from this menu *o* allows to access the [options menu](#options-menu).*
+
 ### Quiz menu
 
 The quiz menu allows the user to test its knowledge about the studied lesson. On each screen of the quiz menu a question is asked and the user has to select the correct answer.
@@ -129,6 +131,8 @@ At the end of the quiz, if at least one answer was incorrect, the user has the p
 <details>
   <img src=".assets/quiz-failed.png" alt="Quiz failed" width="800">
 </details>
+
+*Note: Pressing from this menu *o* allows to access the [options menu](#options-menu).*
 
 ### Exercise menu
 
@@ -148,6 +152,16 @@ The menu is composed of:
 <details>
   <img src=".assets/exercise-menu.png" alt="Exercise menu" width="800">
 </details>
+
+*Note: Pressing from this menu *o* allows to access the [options menu](#options-menu).*
+
+### Options menu
+
+The options menu provides a quick access to different features:
+
+- **Lesson filtering**: on the current lesson menu, will filter depending on the progression state. By default it is set to None, .i.e no filtering.
+- **Lessons state**: allows to force the current state of a lesson/quiz/exercise to Completed or Not completed. Can be useful if a topic is already known to avoid to have to do the quizzes and exercises (e.g. in case of a lost save).
+- **Go to**: access the [Toolchains menu](#toolchains-menu) or the [Settings menu](#settings-menu).
 
 ## Plugin 
 

@@ -4,6 +4,10 @@ The console application for **Learn C++ School** (LCS).
 
 It provides a lightweight, cross-platform interface for interacting with the LCS learning environment and serves as the reference application built on top of the [LCS Core](core/README.md).
 
+## Guide
+
+A [guide](./GUIDE.md) is available to help getting started with the application.
+
 ## Features
 
 * Interactive C++ learning environment
@@ -72,6 +76,21 @@ Windows has been mostly used during the development and the tests, so you might 
 
 It is currently possible to use GCC-like, Clang and MSVC toolchains for the exercises.
 MinGW (GCC-like) has been mostly used during the development and the tests, so you might have more issues with Linux and macOS.
+
+## Windows defender
+
+When running this application on Windows, you may see a "Windows protected your PC" prompt from Microsoft Defender SmartScreen.
+
+This occurs because the executable is currently unsigned (it does not carry a code-signing certificate from a trusted certificate authority). By default, Windows flags unsigned or newly distributed binaries as "unrecognized" until they establish reputation.
+
+How to run it:
+
+1. Click More info on the SmartScreen prompt.
+2. Select Run anyway.
+
+<details>
+  <img src=".assets/windows-defender-alert.png" alt="Windows defender alert" width="500">
+</details>
 
 ## Acknowledgments
 
