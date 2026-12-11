@@ -40,7 +40,7 @@ namespace Lcs::ConsoleApplication::Menu
      */
     enum class LessonFilter : uint8_t
     {
-        All,          ///< All lessons.
+        None,         ///< All lessons.
         NotCompleted, ///< Only lessons not completed.
         InProgress,   ///< Only lessons in progress.
         Completed     ///< Only lessons completed.
@@ -223,7 +223,7 @@ namespace Lcs::ConsoleApplication::Menu
         std::vector<Lcs::Core::Package::MetadataEntry *> m_childrenNoQuizNoExercise{}; ///< List of children that has no quiz and no exercise.
         std::vector<Lcs::Core::Package::MetadataEntry *> m_childrenWithQuiz{};         ///< List of children with quiz.
         std::vector<Lcs::Core::Package::MetadataEntry *> m_childrenWithExercise{};     ///< List of children with exercise.
-        LessonFilter m_filter{LessonFilter::All};                                      ///< Lesson filter.
+        LessonFilter m_filter{LessonFilter::None};                                     ///< Lesson filter.
     };
 
     /**
@@ -330,7 +330,7 @@ namespace Lcs::ConsoleApplication::Menu
         std::string GetTitle() const override { return "Options menu"; }
 
     private:
-        static constexpr MenuOption OptionLessonFilterAll = 1U;
+        static constexpr MenuOption OptionLessonFilterNone = 1U;
         static constexpr MenuOption OptionLessonFilterUncompleted = 2U;
         static constexpr MenuOption OptionLessonFilterInProgress = 3U;
         static constexpr MenuOption OptionLessonFilterCompleted = 4U;
