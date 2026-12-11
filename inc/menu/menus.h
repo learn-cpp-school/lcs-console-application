@@ -257,7 +257,8 @@ namespace Lcs::ConsoleApplication::Menu
         static constexpr MenuOption OptionNextEntry = 2U;
         static constexpr MenuOption OptionShowAnswers = 3U;
         static constexpr MenuOption OptionContinue = 4U;
-        static constexpr MenuOption OptionSelectOption = 5U;
+        static constexpr MenuOption OptionBackToLesson = 5U;
+        static constexpr MenuOption OptionSelectOption = 6U;
 
         Application::Application &m_application;                  ///< Reference to application.
         std::size_t m_progressCount{0U};                          ///< Current progress count.
