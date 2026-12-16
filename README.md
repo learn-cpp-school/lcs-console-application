@@ -1,8 +1,10 @@
 # LCS Console application
 
-The console application for **Learn C++ School** (LCS).
+The console application for **Learn C++ School** (LCS) which intends to teach about C++ in an interactive way through lessons, quizzes and exercises.
 
-It provides a lightweight, cross-platform interface for interacting with the LCS learning environment and serves as the reference application built on top of the [LCS Core](core/README.md).
+![](.assets/readme.png)
+
+It provides a lightweight, cross-platform interface for interacting with the LCS learning environment and serves as the reference application built on top of the [LCS Core](https://github.com/learn-cpp-school/lcs-core).
 
 ## Guide
 
