@@ -97,6 +97,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Check out application
+        uses: actions/checkout@v4
+
       - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
@@ -168,6 +171,35 @@ jobs:
           echo "tag=$version" >> "$GITHUB_OUTPUT"
           echo "target_branch=$target_branch" >> "$GITHUB_OUTPUT"
 
+      - name: Read release changelog
+        env:
+          VERSION: ${{ steps.version.outputs.tag }}
+        shell: bash
+        run: |
+          changelog_version="${VERSION#v}"
+          if ! awk -v version="$changelog_version" '
+            $0 == "## [" version "]" { found = 1; next }
+            found && /^## / { exit }
+            found { lines[++count] = $0 }
+            END {
+              if (!found) {
+                exit 1
+              }
+              first = 1
+              while (first <= count && lines[first] ~ /^[[:space:]]*$/) first++
+              last = count
+              while (last >= first && lines[last] ~ /^[[:space:]]*$/) last--
+              for (i = first; i <= last; i++) print lines[i]
+            }
+          ' CHANGELOG.md > release-notes.md; then
+            echo "No changelog entry found for version $changelog_version." >&2
+            exit 1
+          fi
+          if [ ! -s release-notes.md ]; then
+            echo "The changelog entry for version $changelog_version is empty." >&2
+            exit 1
+          fi
+
       - name: Add platform and version to executable filenames
         env:
           VERSION: ${{ steps.version.outputs.tag }}
@@ -195,6 +227,6 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ steps.version.outputs.target_branch }}
-          generate_release_notes: true
+          body_path: release-notes.md
           fail_on_unmatched_files: true
           files: release-assets/*
