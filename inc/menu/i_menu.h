@@ -71,6 +71,10 @@ namespace Lcs::ConsoleApplication::Menu
         {
         }
 
+        virtual void Focus()
+        {
+        }
+
         virtual bool OnLeft()
         {
             OnPrevPage();
