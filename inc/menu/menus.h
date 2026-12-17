@@ -59,18 +59,21 @@ namespace Lcs::ConsoleApplication::Menu
         void ConfirmJob(Core::Event::JobStatus status, Core::Event::JobIdentifier identifier) override;
         std::string GetTitle() const override { return "Main menu"; }
         bool IsMainMenu() const override { return true; }
+        void Focus() override;
 
     private:
         void CheckApplicationVersion();
+        void CheckTrainOption();
 
         static const std::string VersionUrl;
 
-        static constexpr MenuOption OptionStart = 1U;
+        static constexpr MenuOption OptionLearn = 1U;
         static constexpr MenuOption OptionToolchains = 2U;
         static constexpr MenuOption OptionSettings = 3U;
         static constexpr MenuOption OptionAbout = 4U;
         static constexpr MenuOption OptionPackagePickRemote = 5U;
         static constexpr MenuOption OptionContinue = 6U;
+        static constexpr MenuOption OptionTrain = 7U;
 
         static constexpr Core::Event::JobIdentifier JobPackageInit = 1U;
         static constexpr Core::Event::JobIdentifier JobPackagePickRemote = 2U;
@@ -79,6 +82,7 @@ namespace Lcs::ConsoleApplication::Menu
         Application::Application &m_application; ///< Reference to application. ///< Reference to application.
         bool m_ignoreResult{false};              ///< Ignore result (enabled when coming back on the menu).
         bool m_newVersion{false};                ///< New version flag.
+        bool m_showTrainOption{false};           ///< Whether to show the train option or not.
     };
 
     /**
@@ -192,6 +196,31 @@ namespace Lcs::ConsoleApplication::Menu
     };
 
     /**
+     * @brief Implements the train menu.
+     */
+    class TrainMenu : public IMenu
+    {
+    public:
+        TrainMenu(Application::Application &application, const std::vector<std::string> &ancestors);
+        void Build() override;
+        std::vector<std::shared_ptr<IMenu>> ConfirmOption(ConfirmOptionStatus *status) override;
+        std::string GetTitle() const override { return m_title; }
+        std::size_t GenerateRandomNumber(std::size_t min, std::size_t max);
+
+    private:
+        static constexpr MenuOption OptionSelectQuiz = 1U;
+        static constexpr MenuOption OptionSelectExercise = 2U;
+
+        static constexpr int NoIndex = 1;
+
+        Application::Application &m_application;                             ///< Reference to application.
+        std::vector<std::string> m_ancestors{};                              ///< List of menu ancestors.
+        std::string m_title{};                                               ///< Title.
+        std::vector<Lcs::Core::Package::MetadataEntry *> m_randomQuiz{};     ///< Random quiz list.
+        std::vector<Lcs::Core::Package::MetadataEntry *> m_randomExercise{}; ///< Random exercise list.
+    };
+
+    /**
      * @brief Implements the entry menu.
      */
     class EntryMenu : public IMenu
@@ -232,7 +261,7 @@ namespace Lcs::ConsoleApplication::Menu
     class QuizMenu : public IMenu
     {
     public:
-        QuizMenu(Application::Application &application, const std::vector<std::string> &ancestors, Core::Package::MetadataEntry &entry);
+        QuizMenu(Application::Application &application, const std::vector<std::string> &ancestors, Core::Package::MetadataEntry &entry, bool ancestorIsLesson);
 
         void Build() override;
         std::vector<std::shared_ptr<IMenu>> ConfirmOption(ConfirmOptionStatus *status) override;
@@ -257,7 +286,7 @@ namespace Lcs::ConsoleApplication::Menu
         static constexpr MenuOption OptionNextEntry = 2U;
         static constexpr MenuOption OptionShowAnswers = 3U;
         static constexpr MenuOption OptionContinue = 4U;
-        static constexpr MenuOption OptionBackToLesson = 5U;
+        static constexpr MenuOption OptionGoToLesson = 5U;
         static constexpr MenuOption OptionSelectOption = 6U;
 
         Application::Application &m_application;                  ///< Reference to application.
@@ -269,6 +298,7 @@ namespace Lcs::ConsoleApplication::Menu
         std::string m_title{};                                    ///< Title.
         bool m_showAnswers{false};                                ///< Whether to show answers.
         std::vector<UserAnswer> m_wrongAnswers{};                 ///< List of wrong user answers.
+        bool m_ancestorIsLesson;                                  ///< Whether the ancestor is a lesson or not.
     };
 
     /**

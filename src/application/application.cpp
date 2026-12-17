@@ -135,6 +135,13 @@ namespace Lcs::ConsoleApplication::Application
             auto nextMenus = menu->ConfirmOption(&status);
 
             HandleNextMenus(nextMenus, status);
+
+            auto currentMenu = GetCurrentMenu();
+
+            if (currentMenu != nullptr)
+            {
+                GetCurrentMenu()->Focus();
+            }
             m_renderer.ResetInternalStates();
             break;
         }
@@ -143,6 +150,13 @@ namespace Lcs::ConsoleApplication::Application
             if (menu->OnBack())
             {
                 m_menus.pop_back();
+
+                auto currentMenu = GetCurrentMenu();
+
+                if (currentMenu != nullptr)
+                {
+                    GetCurrentMenu()->Focus();
+                }
                 m_renderer.ResetInternalStates();
             }
             break;

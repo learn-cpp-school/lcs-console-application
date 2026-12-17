@@ -19,6 +19,7 @@
 #include "utils/utils.h"
 
 #include <cctype>
+#include <random>
 #include <string>
 
 namespace Lcs::ConsoleApplication::Menu
@@ -125,14 +126,18 @@ namespace Lcs::ConsoleApplication::Menu
         {
             if (Core::Package::Package::GetInstance().GetMetadata().GetEntry().GetState() != Core::Package::State::Completed)
             {
-                menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionStart, "Learn"}}}}});
+                menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionLearn, "Learn"}}}}});
             }
             else
             {
-                menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionStart, "Learn"}}, Menu::MenuItemSlot{}, Menu::MenuItemSlot{MenuItemSlotCompletion{Core::Package::State::Completed}}}}});
+                menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionLearn, "Learn"}}, Menu::MenuItemSlot{}, Menu::MenuItemSlot{MenuItemSlotCompletion{Core::Package::State::Completed}}}}});
             }
         }
 
+        if (m_showTrainOption)
+        {
+            menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionTrain, "Train"}}}}});
+        }
         menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionToolchains, "Toolchains"}}}}});
         menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionSettings, "Settings"}}}}});
         menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionAbout, "About"}}}}});
@@ -153,11 +158,12 @@ namespace Lcs::ConsoleApplication::Menu
 
         switch (GetOption())
         {
-        case OptionStart:
-        {
+        case OptionLearn:
             m_ignoreResult = true;
             return {std::make_shared<EntryMenu>(m_application, ancestors, Core::Package::Package::GetInstance().GetMutableMetadata().GetMutableEntry())};
-        }
+        case OptionTrain:
+            m_ignoreResult = true;
+            return {std::make_shared<TrainMenu>(m_application, ancestors)};
         case OptionToolchains:
             m_ignoreResult = true;
             return {std::make_shared<ToolchainMenu>(m_application, ancestors)};
@@ -181,9 +187,22 @@ namespace Lcs::ConsoleApplication::Menu
         }
     }
 
-    void MainMenu::ConfirmJob(Core::Event::JobStatus, Core::Event::JobIdentifier)
+    void MainMenu::ConfirmJob(Core::Event::JobStatus status, Core::Event::JobIdentifier identifier)
     {
-        // Nothing to do
+        if ((status == Core::Event::JobStatus::JobCompleted) && (identifier == JobPackageInit))
+        {
+            CheckTrainOption();
+        }
+    }
+
+    void MainMenu::Focus()
+    {
+        const auto result = Core::Package::Package::GetInstance().GetResult();
+
+        if (result != Core::Package::Result::NotInitialized)
+        {
+            CheckTrainOption();
+        }
     }
 
     void MainMenu::CheckApplicationVersion()
@@ -193,6 +212,19 @@ namespace Lcs::ConsoleApplication::Menu
         auto appVersionLocal = m_application.GetVersion();
 
         m_newVersion = appVersionRemote > appVersionLocal;
+    }
+
+    void MainMenu::CheckTrainOption()
+    {
+        const auto globalState = Core::Package::Package::GetInstance().GetMetadata().DetermineStateFromChidlren();
+
+        if (globalState != Core::Package::State::NotCompleted)
+        {
+            const auto listQuizzes = Core::Package::Package::GetInstance().GetMutableMetadata().GetAllQuizzes(Core::Package::State::Completed);
+            const auto listExercises = Core::Package::Package::GetInstance().GetMutableMetadata().GetAllExercises(Core::Package::State::Completed);
+
+            m_showTrainOption = (listQuizzes.size() > 0U) || (listExercises.size() > 0U);
+        }
     }
 
     /**
@@ -677,6 +709,73 @@ namespace Lcs::ConsoleApplication::Menu
     }
 
     /**
+     * Revise menu.
+     */
+    TrainMenu::TrainMenu(Application::Application &application, const std::vector<std::string> &ancestors) : m_application(application)
+    {
+        std::string title{"TRAIN"};
+
+        m_randomQuiz = Core::Package::Package::GetInstance().GetMutableMetadata().GetAllQuizzes(Core::Package::State::Completed);
+        m_randomExercise = Core::Package::Package::GetInstance().GetMutableMetadata().GetAllExercises(Core::Package::State::Completed);
+
+        for (const auto &ancestor : ancestors)
+        {
+            m_ancestors.push_back(ancestor);
+            m_title += ancestor + " > ";
+        }
+
+        m_ancestors.push_back(title);
+        m_title += title;
+    }
+
+    void TrainMenu::Build()
+    {
+        std::vector<Menu::MenuItem> menuItems{};
+
+        // Header
+        menuItems.push_back(Menu::MenuItem{MenuItemType::Header, {{Menu::MenuItemSlot{Menu::MenuItemSlotText{m_title}}}}});
+
+        // Body
+        menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
+        if (m_randomQuiz.size() > 0U)
+        {
+            menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionSelectQuiz, "Train over random completed quiz (" + std::to_string(m_randomQuiz.size()) + " available)"}}}}});
+        }
+        if (m_randomExercise.size() > 0U)
+        {
+            menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionSelectExercise, "Train over random completed exercise (" + std::to_string(m_randomExercise.size()) + " available)"}}}}});
+        }
+        menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
+
+        SetItems(menuItems);
+    }
+
+    std::vector<std::shared_ptr<IMenu>> TrainMenu::ConfirmOption(ConfirmOptionStatus *)
+    {
+        const auto option = GetOption();
+
+        if (option == OptionSelectQuiz)
+        {
+            return {std::make_shared<QuizMenu>(m_application, m_ancestors, *m_randomQuiz[GenerateRandomNumber(0U, m_randomQuiz.size() - 1U)], false)};
+        }
+        else if (option == OptionSelectExercise)
+        {
+            return {std::make_shared<ExerciseMenu>(m_application, m_ancestors, *m_randomExercise[GenerateRandomNumber(0U, m_randomExercise.size() - 1U)])};
+        }
+
+        return {};
+    }
+
+    std::size_t TrainMenu::GenerateRandomNumber(std::size_t min, std::size_t max)
+    {
+        std::random_device rd;
+        std::mt19937 gen(rd());
+        std::uniform_int_distribution<> distr(min, max);
+
+        return distr(gen);
+    }
+
+    /**
      * Entry menu.
      */
     EntryMenu::EntryMenu(Application::Application &application, const std::vector<std::string> &ancestors, Core::Package::MetadataEntry &entry) : m_application(application), m_object(entry.RetrieveObject()), m_entry(entry)
@@ -957,7 +1056,7 @@ namespace Lcs::ConsoleApplication::Menu
 
             if (exerciseIndex < m_childrenWithQuiz.size())
             {
-                return {std::make_shared<QuizMenu>(m_application, m_ancestors, *m_childrenWithQuiz[exerciseIndex])};
+                return {std::make_shared<QuizMenu>(m_application, m_ancestors, *m_childrenWithQuiz[exerciseIndex], true)};
             }
 
             return {};
@@ -1008,7 +1107,7 @@ namespace Lcs::ConsoleApplication::Menu
     /**
      * Quiz menu.
      */
-    QuizMenu::QuizMenu(Application::Application &application, const std::vector<std::string> &ancestors, Core::Package::MetadataEntry &entry) : m_application(application), m_object(entry.RetrieveObject()), m_entry(entry)
+    QuizMenu::QuizMenu(Application::Application &application, const std::vector<std::string> &ancestors, Core::Package::MetadataEntry &entry, bool ancestorIsLesson) : m_application(application), m_object(entry.RetrieveObject()), m_entry(entry), m_ancestorIsLesson(ancestorIsLesson)
     {
         const auto title = Core::Utils::MixedString(entry.RetrieveName()).Capitalize().ToString();
 
@@ -1103,7 +1202,14 @@ namespace Lcs::ConsoleApplication::Menu
                 {
                     menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionNextEntry, "Next lesson"}}}}});
                 }
-                menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionBackToLesson, "Back to lesson"}}}}});
+                if (m_ancestorIsLesson)
+                {
+                    menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionGoToLesson, "Back to lesson"}}}}});
+                }
+                else
+                {
+                    menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionGoToLesson, "Go to lesson"}}}}});
+                }
                 menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
             }
             else
@@ -1114,7 +1220,14 @@ namespace Lcs::ConsoleApplication::Menu
                 menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
                 menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionRetry, "Retry"}}}}});
                 menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionShowAnswers, "Show answers"}}}}});
-                menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionBackToLesson, "Back to lesson"}}}}});
+                if (m_ancestorIsLesson)
+                {
+                    menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionGoToLesson, "Back to lesson"}}}}});
+                }
+                else
+                {
+                    menuItems.push_back(Menu::MenuItem{MenuItemType::Text, {{Menu::MenuItemSlot{MenuItemSlotOption{OptionGoToLesson, "Go to lesson"}}}}});
+                }
                 menuItems.push_back(Menu::MenuItem{MenuItemType::Blank});
             }
         }
@@ -1155,7 +1268,7 @@ namespace Lcs::ConsoleApplication::Menu
                 {
                     if (isQuiz)
                     {
-                        menus.insert(menus.begin(), std::make_shared<QuizMenu>(m_application, m_ancestors, *entry));
+                        menus.insert(menus.begin(), std::make_shared<QuizMenu>(m_application, m_ancestors, *entry, false));
                     }
                     else if (isExercise)
                     {
@@ -1192,14 +1305,29 @@ namespace Lcs::ConsoleApplication::Menu
                 m_showAnswers = false;
             }
         }
-        else if (option == OptionBackToLesson)
+        else if (option == OptionGoToLesson)
         {
-            if (status)
+            if (m_ancestorIsLesson)
             {
-                *status = ConfirmOptionStatus::ReleaseMenu;
-            }
+                if (status)
+                {
+                    *status = ConfirmOptionStatus::ReleaseMenu;
+                }
 
-            return {};
+                return {};
+            }
+            else
+            {
+                if (status)
+                {
+                    *status = ConfirmOptionStatus::ReplaceMenu;
+                }
+
+                // Remove itself
+                m_ancestors.pop_back();
+
+                return {std::make_shared<EntryMenu>(m_application, m_ancestors, *m_entry.GetParent())};
+            }
         }
         else
         {

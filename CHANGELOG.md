@@ -2,6 +2,10 @@
 
 ## [x.x.x]
 
+### Added
+
+- Add Train menu
+
 ### Updated
 
 - Improve readme
